@@ -4,6 +4,21 @@ Check a Git change or a release ZIP for names that can collide when teammates
 use different filesystems. Run locally with Python 3.10 or newer.
 The scanner reads path names without extracting files or changing your project.
 
+## Install from the GitHub release
+
+Use Python 3.10 or newer in a virtual environment. On Windows, use `py -3` in place of `python3`.
+
+```sh
+python3 -m pip install "https://github.com/Dushyanth-c/PathTally/releases/download/v0.2.0/pathtally-0.2.0-py3-none-any.whl#sha256=a0fbe330802bc7e043935c8279b4dd26b54643a670e75870a5172bed325119e1"
+pathtally --help
+pathtally --demo
+```
+
+The demo reports two sample problems and deliberately exits with code 1.
+From a Git repository, run `pathtally .` to check tracked paths. To check a ZIP without Git, run `pathtally --zip release.zip`.
+
+Found a missed conflict or a false alarm? [Report it here](https://github.com/Dushyanth-c/PathTally/issues/new?template=filename.md) with your operating system, expected result and a fictional filename pair. Keep private project paths out of public reports.
+
 ## Check a release before shipping
 
 From the extracted PathTally folder, try the tool on any local ZIP or Python wheel.
