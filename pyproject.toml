@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pathtally"
+version = "0.2.0"
+description = "Check Git trees and ZIP releases for cross-platform filename conflicts"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+pathtally = "pathtally:main"
+
+[tool.setuptools]
+py-modules = ["pathtally"]
