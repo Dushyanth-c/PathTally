@@ -1,0 +1,26 @@
+name: Publish PathTally to PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Type 0.2.0 to publish the verified release'
+        required: true
+        type: string
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Dushyanth-c/PathTally' && github.ref == 'refs/heads/main' && inputs.version == '0.2.0'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Verify the GitHub release wheel
+        run: |
+          set -euo pipefail
+          mkdir dist
+          wheel=pathtally-0.2.0-py3-none-any.whl
+          curl -fsSL --retry 3 --proto '=https' "https://github.com/Dushyanth-c/PathTally/releases/download/v0.2.0/$wheel" -o "dist/$wheel"
+          echo "a0fbe330802bc7e043935c8279b4dd26b54643a670e75870a5172bed325119e1  dist/$wheel" | sha256sum --check
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
