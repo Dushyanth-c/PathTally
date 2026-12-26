@@ -4,6 +4,22 @@ Check a Git change or a release ZIP for names that can collide when teammates
 use different filesystems. Run locally with Python 3.10 or newer.
 The scanner reads path names without extracting files or changing your project.
 
+## Preview a searchable report
+
+Use the development source for this example. The public 0.2.0 wheel predates HTML support.
+
+```sh
+python3 pathtally.py --demo --html > demo.html
+python3 pathtally.py ../my-project --base HEAD --html > staged.html
+```
+
+Open demo.html locally. Search for `AUX` to isolate the device-name warning.
+The demo returns exit code 1 because it finds two problems. The staged report
+shows newly introduced findings only. Use a new output filename because shell
+redirection replaces existing files. Reports include filenames and work offline.
+
+See the [roadmap](ROADMAP.md) for planned changes.
+
 ## Install from the GitHub release
 
 Use Python 3.10 or newer in a virtual environment. On Windows, use `py -3` in place of `python3`.
@@ -96,7 +112,7 @@ python3 pathtally.py ../my-project --ref HEAD --base origin/main
 
 With no directory argument, the current repository is scanned. The index excludes
 untracked files and unstaged renames. Revision mode can also scan a bare repository.
-The baseline hides identical rule and path groups. Adding a third spelling reports
+The baseline hides unchanged findings and collision groups that only shrank. Adding a third spelling reports
 the whole changed group again. Fetch the base revision first in shallow CI clones.
 
 | Exit | Meaning |

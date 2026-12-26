@@ -1,6 +1,7 @@
 """PathTally: check Git path portability without checking out files."""
 import zipfile
 import argparse
+import html
 import json
 import re
 import subprocess
@@ -89,6 +90,54 @@ def inspect_zip(filename):
     return entries, findings | audit(paths)
 
 
+def introduced(current, baseline):
+    """A shrinking group contains no new conflicting pairs."""
+    membership = {}
+    for rule, names in baseline:
+        if rule == "collision":
+            group = set(names)
+            membership.update(dict.fromkeys(names, group))
+    return {(rule, names) for rule, names in current - baseline
+            if rule != "collision" or not membership.get(names[0], set()).issuperset(names)}
+
+
+def report_html(count, rows, compared=False):
+    """Render a self-contained report. Keep untrusted names out of markup."""
+    cards = []
+    for row in rows:
+        paths = "".join("<code>" + html.escape(ascii(p)) + "</code>" for p in row["paths"])
+        rule = html.escape(row["rule"])
+        cards.append(f'<article><strong>{rule}</strong>{paths}<p>{html.escape(row["hint"])}</p></article>')
+    heading = "New findings" if compared else "All findings"
+    return """<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>PathTally | Portability report</title>
+<style>
+body{margin:0;background:#f1f5f6;color:#16303b;font:16px/1.5 system-ui}
+main{max-width:780px;margin:auto;padding:5vw}header{background:#10323e;color:white;padding:28px;border-radius:16px}
+b{color:#77e7c8;letter-spacing:2px}h1{margin:10px 0;font-size:clamp(24px,5vw,38px)}
+input,article{background:white;border:1px solid #cfdde0;border-radius:10px;padding:18px;margin-top:14px}
+input{width:100%;box-sizing:border-box;font:inherit}strong{color:#96420e;text-transform:uppercase;font-size:13px}
+code{display:block;overflow-wrap:anywhere;white-space:pre-wrap;font-size:16px;margin-top:6px}
+p{margin:10px 0 0}footer{margin-top:25px;color:#48626d}
+</style><main><header><b>PATHTALLY</b><h1>Portability report</h1>""" + (
+        f"{count} paths checked &middot; {heading}: {len(rows)}</header>"
+        '<input type="search" placeholder="Search paths, rules or suggestions" aria-label="Filter findings">'
+        f'<p role="status" id="status">Showing {len(rows)} of {len(rows)}</p>'
+        + ("".join(cards) or "<p>No findings in scope.</p>")
+    ) + """<footer>Review names before renaming. This report may contain private paths.</footer></main>
+<script>
+const search = document.querySelector('input');
+const cards = [...document.querySelectorAll('article')];
+search.oninput = () => {
+  const term = search.value.trim().toLowerCase();
+  for (const card of cards) card.hidden = !card.textContent.toLowerCase().includes(term);
+  document.querySelector('#status').textContent = 'Showing ' + cards.filter(c => !c.hidden).length + ' of ' + cards.length;
+};
+</script></html>"""
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", nargs="?", default=".", help="Git working directory")
@@ -97,7 +146,9 @@ def main(argv=None):
     mode.add_argument("--ref", help="inspect a Git tree instead of the index")
     mode.add_argument("--demo", action="store_true", help="inspect sample paths")
     parser.add_argument("--base", help="hide identical findings in a previous Git tree")
-    parser.add_argument("--json", action="store_true", help="print machine-readable output")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--html", action="store_true", help="write a searchable HTML report to stdout")
+    output.add_argument("--json", action="store_true", help="print machine-readable output")
     args = parser.parse_args(argv)
     if args.zip and (args.base or args.repo != "."):
         parser.error("--zip takes a file without a Git repository or --base")
@@ -110,7 +161,7 @@ def main(argv=None):
             paths = DEMO if args.demo else tracked(args.repo, args.ref)
             problems = audit(paths)
         if args.base:
-            problems -= audit(tracked(args.repo, args.base))
+            problems = introduced(problems, audit(tracked(args.repo, args.base)))
     except (OSError, zipfile.BadZipFile, UnicodeError, subprocess.CalledProcessError) as exc:
         reason = getattr(exc, "stderr", None) or str(exc)
         print("PathTally error", ascii(reason), file=sys.stderr)
@@ -118,7 +169,9 @@ def main(argv=None):
 
     rows = [dict(rule=rule, paths=names, hint=HINTS[rule])
             for rule, names in sorted(problems)]
-    if args.json:
+    if args.html:
+        print(report_html(len(paths), rows, bool(args.base)))
+    elif args.json:
         print(json.dumps(dict(scanned=len(paths), findings=rows), indent=2))
     else:
         for row in rows:

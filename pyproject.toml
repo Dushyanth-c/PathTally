@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pathtally"
-version = "0.2.0"
+version = "0.3.0a1"
 description = "Check Git trees and ZIP releases for cross-platform filename conflicts"
 readme = "README.md"
 license = "MIT"

@@ -118,3 +118,31 @@ class ArchiveTests(unittest.TestCase):
                 self.assertEqual(main(["--zip", str(path), "--json"]), 0)
             self.assertEqual(json.loads(buf.getvalue()), {"scanned": 1, "findings": []})
             self.assertFalse((Path(tmp) / "data.txt").exists())
+
+
+class ReportTests(unittest.TestCase):
+    def test_partial_fix(self):
+        from pathtally import introduced
+        self.assertFalse(introduced(audit(["A", "a"]), audit(["A", "a"])))
+        self.assertFalse(introduced(audit(["File", "file"]), audit(["FILE", "File", "file"])))
+
+    def test_new_variant(self):
+        from pathtally import introduced
+        group = audit(["File", "file", "FILE"])
+        self.assertEqual(introduced(group, audit(["file", "File"])), group)
+
+    def test_escaped_names(self):
+        from pathtally import report_html
+        doc = report_html(1, [dict(rule="invalid", paths=["<script>alert(1)", "x\udcff"], hint="fix")])
+        self.assertIn("&lt;script&gt;", doc)
+        self.assertEqual(doc.count("<script>"), 1)
+        doc.encode("utf-8")
+
+    def test_html_cli(self):
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(main(["--demo", "--html"]), 1)
+        self.assertIn("All findings: 2", buf.getvalue())
+
+    def test_clean(self):
+        from pathtally import report_html
+        self.assertIn("No findings in scope", report_html(0, [], True))
